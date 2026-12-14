@@ -194,10 +194,11 @@ function extractReport(out) {
  *
  * Same API move as the `dsh-plugin` twin: 0.1.7 *replaced* `run(spec)` with
  * `execute(spec)` → `ShellExecution`, whose `result()` resolves with the same
- * `ShellRunResult`. The version pinned in this repo's node_modules (0.1.1-rc.2) still
- * declares `run`, so `ctx.shell.run(...)` typechecked while every call failed at runtime
- * with "ctx.shell.run is not a function". Prefer the current pair, fall back to the
- * legacy `run()`, so the package keeps working across the 0.1.x range it peers on.
+ * `ShellRunResult`. The legacy 0.1.x pin declares `run` but not `execute`, while the
+ * current 0.3.x pin (what this package now builds against) declares only
+ * `resolve`+`execute`. Calling either shape alone therefore typechecked against one pin
+ * and failed at runtime against the other ("ctx.shell.run is not a function"). Prefer the
+ * current pair, fall back to the legacy `run()`, so both pins keep working.
  */
 async function runForeground(shell, spec) {
     const seam = shell;

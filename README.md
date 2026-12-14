@@ -322,16 +322,19 @@ WebSocket），捕获完成后注入浮层下载按钮；`extension/background.j
 ## 开发：`ctx.shell` 前台执行接口（易漂移，别再踩）
 
 两个插件（`dsh-plugin/`、`browser-plugin/`）都通过 `ctx.shell` 执行 curl / browser-harness。
-这个接口**换过一次形**，而仓库 `node_modules` 里钉的 devDependency 是旧的，所以类型检查过得去、
-运行时才炸——升级 DSH 后 `fetch_page` 报 `ctx.shell.run is not a function` 就是这么来的：
+这个接口**换过一次形**，而 devDependency 一度钉在旧版本上，所以类型检查过得去、运行时才炸——
+升级 DSH 后 `fetch_page` 报 `ctx.shell.run is not a function` 就是这么来的。
+两个包现钉的版本并不相同：`browser-plugin` 钉 `0.3.0-rc.1`（只有 `resolve`+`execute`，两代接口都兼容），
+`dsh-plugin` 仍钉 `^0.1.2-rc.1`（旧接口），尚未随宿主升级。
 
 | 版本 | 前台执行 | 结果投影 |
 | --- | --- | --- |
-| `0.1.1-rc.2` / `0.1.2-rc.1`（本仓库钉的） | `run(spec): Promise<ShellRunResult>` | 直接 resolve 结果 |
+| `0.1.1-rc.2` / `0.1.2-rc.1`（旧宿主） | `run(spec): Promise<ShellRunResult>` | 直接 resolve 结果 |
 | `>= 0.1.7`（当前 DSH 运行时） | `execute(spec): Promise<ShellExecution>` | `await handle.result()` |
 
 两处都走同一个 `runForeground()`（`src/index.ts`）：**优先 `execute()`+`result()`，回退旧 `run()`**，
-因此对声明支持的一整段 `0.1.x` 都成立。
+这条回退链由 `runForeground()` 保证；其中 `0.3.0-rc.1` 有本机离线用例覆盖，`0.1.x` / `0.2.x`
+只是 peer 声明范围内、未逐一验证。
 
 改动这两个文件后请跑离线回归（不需要真浏览器/守护进程）：
 
